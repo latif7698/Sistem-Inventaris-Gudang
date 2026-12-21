@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime, Enum, Boolean 
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime, Enum, Boolean, CheckConstraint
 from database import Base
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -6,6 +6,7 @@ import enum
 
 class InventoryDB(Base):
     __tablename__ = "inventory" 
+    __table_args__ = (CheckConstraint("stock >= 0", name="ck_inventory_stock_nonnegative"),)
 
     id = Column(Integer, primary_key = True, index=True) 
     name = Column(String(100), index = True, nullable= False )
@@ -26,6 +27,11 @@ class LogType(enum.Enum):
 
 class StockLog(Base):
     __tablename__ = "stock_logs"
+    __table_args__ = (CheckConstraint(
+        "log_type IS NULL OR log_type NOT IN ('IN', 'OUT') "
+        "OR (change_amount IS NOT NULL AND change_amount > 0)",
+        name="ck_stock_logs_physical_amount_positive",
+    ),)
 
     id = Column(Integer, primary_key = True, index = True)
     item_id = Column(Integer, ForeignKey("inventory.id", ondelete="CASCADE"))
