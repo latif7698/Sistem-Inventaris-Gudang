@@ -104,7 +104,7 @@ Pada PostgreSQL, PATCH stok, PUT stok, dan PUT barang mengunci baris barang deng
 
 ### Gambar inventaris
 
-`POST /inventory/{id}/image` menerima satu file multipart JPEG, PNG, atau WebP hingga 5 MiB (5.242.880 byte). Format ditentukan dari isi yang berhasil didekode. Batas per sisi adalah 8.192 piksel dan totalnya 16 juta piksel, dijumlahkan untuk semua frame gambar animasi. Respons mengembalikan URL privat yang membutuhkan token pemilik saat dibaca.
+`POST /inventory/{id}/image` menerima satu file multipart JPEG, PNG, atau WebP hingga 5 MiB (5.242.880 byte). Server mendekode dan mengenkode ulang gambar ke format asal, lalu menerbitkan file dengan rename atomik. Batas per sisi adalah 8.192 piksel dan totalnya 16 juta piksel, dijumlahkan untuk semua frame gambar animasi. Respons mengembalikan URL privat yang membutuhkan token pemilik saat dibaca.
 
 Compose menyimpan gambar pada volume `inventory_images` di `/app/static/images`. Sebelum mengganti container lama yang masih menyimpan unggahan di filesystem container, salin direktori tersebut dan pulihkan isinya ke volume dengan nama file yang sama. Pertahankan volume saat membuat ulang container; `docker compose down -v` menghapus volume proyek.
 

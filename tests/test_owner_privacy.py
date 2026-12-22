@@ -96,7 +96,8 @@ def test_uploaded_image_requires_its_owner(client, monkeypatch, tmp_path):
     )
     assert response.status_code == 200
     image_url = response.json()["image_url"]
-    assert client.get(image_url, headers=alice).content == picture.getvalue()
+    with Image.open(io.BytesIO(client.get(image_url, headers=alice).content)) as decoded:
+        assert decoded.size == (3, 2) and decoded.getpixel((0, 0)) == (0, 0, 0)
     assert_missing(client.get(image_url, headers=bob))
     assert client.get(image_url).status_code == 401
 
