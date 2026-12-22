@@ -12,7 +12,5 @@ python-dotenv==1.2.1
 redis==7.2.1
 celery==5.6.2
 Faker==40.15.0
-email-validator==2.3.0
-pytest==9.0.2
-httpx==0.28.1
-locust==2.44.0
+Pillow==13.0.0
+packaging==26.0

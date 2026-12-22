@@ -5,7 +5,7 @@ set -eu
 # Always create a fresh database. Existing databases must never be reused.
 export DB_NAME="stock_constraints_$$"
 export DB_HOST="${PGHOST:?}" DB_PORT="${PGPORT:?}" DB_USER="${PGUSER:?}" DB_PASS="${PGPASSWORD:?}"
-export DATABASE_URL="postgresql:///${DB_NAME}" PYTHONPATH=. PYTHON_DOTENV_DISABLED=1
+export DATABASE_URL='' PYTHONPATH=. PYTHON_DOTENV_DISABLED=1
 createdb "$DB_NAME"
 export PGDATABASE="$DB_NAME"
 
