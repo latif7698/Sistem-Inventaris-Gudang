@@ -1,20 +1,18 @@
+"""Advance the inventory ID sequence after an import with explicit IDs."""
 from sqlalchemy import text
 
 from app.db.session import SessionLocal
 
+
 def fix_sequence():
-    print(" Memperbaiki mesin penghitung ID (Sequence) PostgreSQL...")
-    db = SessionLocal()
-    try:
-        query = text("SELECT setval('inventory_id_seq', (SELECT MAX(id) FROM inventory));")
-        db.execute(query)
-        db.commit()
-        print("PENYEMBUHAN SUKSES! Mesin penghitung sudah normal kembali!")
-    except Exception as e:
-        print(f" Gagal: {e}")
-        db.rollback()
-    finally:
-        db.close()
+    with SessionLocal.begin() as db:
+        db.execute(text("LOCK TABLE inventory IN SHARE ROW EXCLUSIVE MODE"))
+        db.execute(text("""
+            SELECT setval('inventory_id_seq', highest_id)
+            FROM (SELECT max(id) AS highest_id FROM inventory) AS items, inventory_id_seq
+            WHERE highest_id > last_value OR (highest_id = last_value AND NOT is_called)
+        """))
+
 
 if __name__ == "__main__":
     fix_sequence()

@@ -66,11 +66,9 @@ class TransactionCreate(TransactionBase):
 
 class TransactionResponse(TransactionBase):
     id: int
-    transaction_type: str | None
-    quantity: int | None
     stock_before: int | None
     stock_after: int | None
     delta: int | None
-    user_id: int | None
-    timestamp: datetime | None
+    user_id: int
+    timestamp: datetime
     model_config = ConfigDict(from_attributes=True)

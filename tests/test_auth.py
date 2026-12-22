@@ -9,7 +9,7 @@ def test_register_user(client):
 def test_register_duplicate_user(client):
     client.post("/register", json={"username": "duplicate_user", "password": "password123"})
     response = client.post("/register", json={"username": "duplicate_user", "password": "password123"})
-    assert response.status_code == 400
+    assert response.status_code == 409
     assert "already registered" in response.json()["detail"].lower()
 
 def test_login_user(client, db):

@@ -4,7 +4,7 @@ import sys
 
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import inspect, text
+from sqlalchemy import MetaData, inspect, text
 
 from app.db import models
 from app.db.session import engine
@@ -31,7 +31,12 @@ def main() -> None:
         context = MigrationContext.configure(
             connection, opts={"compare_type": True, "compare_server_default": True, "include_object": include_object}
         )
-        differences = compare_metadata(context, models.Base.metadata)
+        legacy = MetaData()
+        for table in models.Base.metadata.sorted_tables:
+            table.to_metadata(legacy)
+        for name in ("item_id", "user_id", "transaction_type", "timestamp", "quantity"):
+            legacy.tables["transactions"].c[name].nullable = True
+        differences = compare_metadata(context, legacy)
         enum_labels = connection.execute(text(
             "SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid "
             "WHERE t.typname = 'logtype' ORDER BY e.enumsortorder"

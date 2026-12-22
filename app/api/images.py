@@ -2,11 +2,12 @@ import os
 from io import BytesIO
 import uuid
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
-from PIL import Image
+from PIL import Image, ImageOps
 from starlette.formparsers import MultiPartException
 from starlette.requests import Request
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -49,24 +50,36 @@ class LimitedUploadRoute(APIRoute):
         return limited
 
 
-def image_extension(data: bytes) -> str:
+def reencode_image(data: bytes, output) -> str:
     try:
         with Image.open(BytesIO(data), formats=list(EXTENSIONS)) as image:
             if max(image.size) > MAX_DIMENSION or image.width * image.height > MAX_PIXELS:
                 raise HTTPException(400, "Dimensi gambar terlalu besar")
-            extension = EXTENSIONS[image.format]
+            fmt = image.format
             image.verify()
         with Image.open(BytesIO(data), formats=list(EXTENSIONS)) as image:
+            frames = []
+            durations = []
+            loop = image.info.get("loop", 0)
             pixels = 0
             for frame in range(getattr(image, "n_frames", 1)):
                 image.seek(frame)
                 pixels += image.width * image.height
                 if max(image.size) > MAX_DIMENSION or pixels > MAX_PIXELS:
                     raise HTTPException(400, "Dimensi gambar terlalu besar")
-                image.load()
-        return extension
+                mode = "RGBA" if image.has_transparency_data else "RGB"
+                clean = ImageOps.exif_transpose(image).convert(mode)
+                clean.info.clear()
+                frames.append(clean)
+                durations.append(image.info.get("duration", 0))
     except (OSError, ValueError, SyntaxError, EOFError, Image.DecompressionBombError) as error:
         raise HTTPException(400, "File harus berupa gambar JPEG, PNG, atau WebP yang valid") from error
+
+    options = {}
+    if len(frames) > 1:
+        options = dict(save_all=True, append_images=frames[1:], duration=durations, loop=loop)
+    frames[0].save(output, format=fmt, **options)
+    return EXTENSIONS[fmt]
 
 
 router = APIRouter(prefix="/inventory", tags=["Inventory Images"], route_class=LimitedUploadRoute)
@@ -86,18 +99,23 @@ def upload_item_image(
     data = file.file.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
         raise HTTPException(413, "Unggahan melebihi batas 5 MiB")
-    filename = f"{uuid.uuid4().hex}.{image_extension(data)}"
-    path = Path("static/images") / filename
+    directory = Path("static/images")
+    with NamedTemporaryFile(dir=directory, suffix=".tmp", delete=False) as output:
+        temporary = Path(output.name)
+        try:
+            extension = reencode_image(data, output)
+            output.close()
+            filename = f"{uuid.uuid4().hex}.{extension}"
+            published = temporary.replace(directory / filename)
+        finally:
+            temporary.unlink(missing_ok=True)
     image_url = f"/static/images/{filename}"
-    output = path.open("xb")
     try:
-        with output:
-            output.write(data)
         db_item.image_url = image_url
         log_transaction(db, db_item, current_user.id, db_item.stock, "UPDATE", "Gambar barang diperbarui")
         db.commit()
     except BaseException:
-        path.unlink(missing_ok=True)
+        published.unlink(missing_ok=True)
         db.rollback()
         raise
 

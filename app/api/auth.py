@@ -1,6 +1,7 @@
 # third party
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import timedelta
 
@@ -22,10 +23,6 @@ router = APIRouter(tags=["Authentication & Users"])
 @router.post("/register", status_code=201)
 def register_user(user: UserSchema, request: Request, db: Session = Depends(get_db)):
     check_attempt(request, "register", user.username)
-    cek_user = db.query(models.UserDB).filter(models.UserDB.username==user.username).first()
-    if cek_user:
-        raise HTTPException(status_code=400, detail="Username already registered")
-
     hashed_pwd = security.get_password_hash(user.password)
 
     new_user = models.UserDB(
@@ -33,7 +30,13 @@ def register_user(user: UserSchema, request: Request, db: Session = Depends(get_
         hashed_password = hashed_pwd 
     )
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(models.UserDB.id).filter_by(username=user.username).first() is None:
+            raise
+        raise HTTPException(status_code=409, detail="Username already registered") from None
     db.refresh(new_user)
 
     return {"message": "User created succesfully", "username": new_user.username}

@@ -1,5 +1,6 @@
 from io import BytesIO
 
+import pytest
 from PIL import Image
 from fastapi import HTTPException
 
@@ -26,11 +27,15 @@ def test_image_formats_size_and_cleanup(client, monkeypatch, tmp_path):
 
     for fmt, extension in (("JPEG", "jpg"), ("PNG", "png"), ("WEBP", "webp")):
         data = picture(fmt)
-        response = upload(data)
+        response = upload(data + b"discard-this-trailer")
         assert response.status_code == 200
         url = response.json()["image_url"]
         assert url.endswith("." + extension)
-        assert client.get(url, headers=headers).content == data
+        stored = client.get(url, headers=headers).content
+        assert b"discard-this-trailer" not in stored
+        with Image.open(BytesIO(stored)) as decoded:
+            decoded.load()
+            assert (decoded.format, decoded.size) == (fmt, (16, 16))
 
     # JPEG readers allow padding after the end marker.
     boundary = picture("JPEG").ljust(images.MAX_FILE_BYTES, b"\0")
@@ -57,6 +62,17 @@ def test_image_formats_size_and_cleanup(client, monkeypatch, tmp_path):
     assert response.status_code == 413
     assert "content-length" not in response.request.headers
 
+    def fail_replace(temporary, destination):
+        assert temporary.parent.resolve() == destination.parent.resolve() == directory
+        assert temporary.suffix == ".tmp" and not destination.exists()
+        raise OSError("rename failed")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(images.Path, "replace", fail_replace)
+        with pytest.raises(OSError, match="rename failed"):
+            upload(picture("PNG"))
+    assert set(directory.iterdir()) == files
+
     def fail_history(*args):
         raise HTTPException(503, "Simulated commit path failure")
 
@@ -64,3 +80,19 @@ def test_image_formats_size_and_cleanup(client, monkeypatch, tmp_path):
     assert upload(picture("PNG")).status_code == 503
     assert set(directory.iterdir()) == files
     assert client.get(f"/inventory/{item}", headers=headers).json()["image_url"] == original
+
+
+def test_reencode_preserves_animation():
+    source = BytesIO()
+    Image.new("RGB", (3, 2), "red").save(
+        source, format="PNG", save_all=True, append_images=[Image.new("RGB", (3, 2), "blue")],
+        duration=[80, 120], loop=2,
+    )
+    output = BytesIO()
+    assert images.reencode_image(source.getvalue(), output) == "png"
+    with Image.open(output) as decoded:
+        assert decoded.n_frames == 2 and decoded.info["loop"] == 2
+        for frame, color, duration in [(0, (255, 0, 0), 80), (1, (0, 0, 255), 120)]:
+            decoded.seek(frame)
+            assert decoded.convert("RGB").getpixel((0, 0)) == color
+            assert decoded.info["duration"] == duration

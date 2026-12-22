@@ -29,3 +29,5 @@ docker compose run --rm app alembic history
 - Jika pemeriksaan gagal atau skema lama hanya sebagian, jangan `stamp` dan jangan memaksa `upgrade head` di atas tabel yang sudah ada. Rekonsiliasi perbedaan secara eksplisit pada salinan database, lalu ulangi verifikasi sebelum mengubah database asli.
 
 Jangan melakukan downgrade pada database berisi data tanpa rencana pemulihan: downgrade menghapus tabel atau kolom yang ditambahkan revisi terkait. Uji downgrade dalam tugas ini hanya dilakukan pada PostgreSQL sementara yang dapat dibuang.
+
+Revisi `b6e18cd19372` memeriksa transaksi sebelum memasang constraint. Item, pengguna, tipe, waktu dan quantity wajib terisi. Tipe yang diterima adalah IN, OUT, CREATE, UPDATE, SOFT_DELETE dan RESTORE. Quantity harus positif. Baris administratif lama dengan quantity nol juga menghentikan upgrade. Pesan memuat jumlah dan contoh ID. Tinjau baris pada salinan database dan sepakati koreksinya sebelum mengulang upgrade. Migrasi tidak melakukan backfill.

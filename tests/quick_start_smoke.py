@@ -45,7 +45,8 @@ def main(url):
         Image.new("RGB", (2, 2)).save(image, "PNG")
         uploaded = client.post(path + "/image", files={"file": ("image.png", image.getvalue(), "image/png")})
         image_url = uploaded.raise_for_status().json()["image_url"]
-        assert client.get(image_url).raise_for_status().content == image.getvalue()
+        with Image.open(BytesIO(client.get(image_url).raise_for_status().content)) as decoded:
+            assert decoded.size == (2, 2) and decoded.getpixel((0, 0)) == (0, 0, 0)
 
 
 if __name__ == "__main__":

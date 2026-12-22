@@ -73,6 +73,6 @@ def log_transaction(db: Session, item: models.InventoryDB, user_id: int, stock_b
     elif delta < 0:
         action = "OUT"
     db.add(models.TransactionDB(
-        item_id=item.id, user_id=user_id, transaction_type=action, quantity=abs(delta),
+        item_id=item.id, user_id=user_id, transaction_type=action, quantity=abs(delta) if delta else 1,
         stock_before=stock_before, stock_after=item.stock, delta=delta, notes=notes,
     ))
