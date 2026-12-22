@@ -55,13 +55,19 @@ class UserDB(Base):
 class TransactionDB(Base):
     __tablename__ = "transactions"
 
+    __table_args__ = (
+        CheckConstraint("transaction_type IN ('IN','OUT','CREATE','UPDATE','SOFT_DELETE','RESTORE')",
+                        name="ck_transactions_valid_type"),
+        CheckConstraint("quantity > 0", name="ck_transactions_positive_quantity"),
+    )
+
     id = Column(Integer, primary_key=True, index=True)
-    item_id = Column(Integer, ForeignKey("inventory.id"))
-    user_id = Column(Integer, ForeignKey("users.id"))
-    transaction_type = Column(String) 
+    item_id = Column(Integer, ForeignKey("inventory.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    transaction_type = Column(String, nullable=False)
     stock_before = Column(Integer)
     stock_after = Column(Integer)
     delta = Column(Integer)
-    quantity = Column(Integer)
+    quantity = Column(Integer, nullable=False)
     notes = Column(String, nullable=True)
-    timestamp = Column(DateTime(timezone=True), server_default=func.now())
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

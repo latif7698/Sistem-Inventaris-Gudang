@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 
-def setup_postgres():
+def setup_postgres(revision="head"):
     if not os.environ.get("PG_CLUSTER_CONF_ROOT"):
         raise RuntimeError("Run under pg_virtualenv -t")
     database = "atomic_inventory_" + uuid4().hex
@@ -21,7 +21,7 @@ def setup_postgres():
         DB_USER=os.environ["PGUSER"], DB_PASS=os.environ["PGPASSWORD"], DB_NAME=database,
         DATABASE_URL="", REDIS_URL="redis://127.0.0.1:1/0", SECRET_KEY=secrets.token_hex(32),
     )
-    command.upgrade(Config("alembic.ini"), "head")
+    command.upgrade(Config("alembic.ini"), revision)
 
 
 def main():

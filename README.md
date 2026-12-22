@@ -92,7 +92,7 @@ Pada checkout pengujian bersih dengan Docker dan port Quick Start tersedia, `bas
 
 ## Riwayat stok
 
-`transactions` adalah sumber riwayat untuk `/transactions/`, `/transactions/item/{id}` dan `/inventory/{id}/logs`. Ketiganya mengembalikan skema transaksi. Untuk catatan baru, `delta = stock_after - stock_before` dan `quantity = abs(delta)`. Stok awal dihitung dari nol. Kenaikan menghasilkan IN dan penurunan menghasilkan OUT. CREATE untuk stok awal nol, UPDATE metadata, SOFT_DELETE dan RESTORE memiliki delta nol. Satu permintaan yang mengubah metadata sekaligus stok menghasilkan dua catatan.
+`transactions` adalah sumber riwayat untuk `/transactions/`, `/transactions/item/{id}` dan `/inventory/{id}/logs`. Ketiganya mengembalikan skema transaksi. Untuk catatan baru, `delta = stock_after - stock_before`. Untuk IN/OUT, `quantity = abs(delta)`. Untuk aksi administratif, `quantity = 1` menghitung satu barang yang diproses. Stok awal dihitung dari nol. Kenaikan menghasilkan IN dan penurunan menghasilkan OUT. CREATE untuk stok awal nol, UPDATE metadata, SOFT_DELETE dan RESTORE memiliki delta nol. Satu permintaan yang mengubah metadata sekaligus stok menghasilkan dua catatan.
 
 Dashboard menjumlahkan delta positif sebagai `total_in` dan besar delta negatif sebagai `total_out` untuk pemilik, termasuk riwayat barang yang dinonaktifkan. Transaksi sebelum migrasi mempertahankan label dan quantity asli. Ketiga kolom baru bernilai null untuk baris itu karena label IN/OUT lama juga dipakai untuk tindakan administratif. Total hanya mencakup mutasi dengan delta yang diketahui.
 
