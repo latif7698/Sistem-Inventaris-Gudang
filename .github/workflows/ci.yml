@@ -30,6 +30,7 @@ jobs:
         run: |
           pg_virtualenv -t -v 16 venv/bin/python -m tests.concurrent_register_postgres
           pg_virtualenv -t -v 16 venv/bin/python -m tests.transaction_constraints_postgres
+          pg_virtualenv -t -v 16 venv/bin/python -m tests.sequence_postgres
           pg_virtualenv -t -v 16 bash tests/stock_constraints_postgres.sh
           pg_virtualenv -t -v 16 venv/bin/python -m tests.atomic_inventory_postgres
           pg_virtualenv -t -v 16 venv/bin/python -m tests.concurrent_stock_postgres
